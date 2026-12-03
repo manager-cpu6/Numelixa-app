@@ -20,7 +20,7 @@ class _LaunchGateState extends State<LaunchGate> {
 
   static const _items = <_WelcomeContent>[
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1615261293927-98277f3ecf83?auto=format&fit=crop&w=1200&q=88',
+      photo: 'assets/welcome_person.webp',
       examples: ['+1', '+44', '+251'],
       title: 'Quick Verification',
       description: 'Get verification codes from the services you use, in seconds.',
@@ -31,7 +31,7 @@ class _LaunchGateState extends State<LaunchGate> {
       eyebrow: 'GLOBAL VIRTUAL NUMBERS',
     ),
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1659080547650-8ca2aea5531e?auto=format&fit=crop&w=1200&q=88',
+      photo: 'assets/welcome_person.webp',
       examples: ['+44', '+1', '+251'],
       title: 'Stay connected',
       description: 'Choose numbers for popular platforms and manage activations in one place.',
@@ -42,7 +42,7 @@ class _LaunchGateState extends State<LaunchGate> {
       eyebrow: 'ONE ACCOUNT. MORE POSSIBILITIES.',
     ),
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1649399041424-0d758fba690b?auto=format&fit=crop&w=1200&q=88',
+      photo: 'assets/welcome_person.webp',
       examples: ['+1', '+44', '+251'],
       title: 'Connect Without Limits',
       description: 'Stay connected worldwide with a faster, secure and simple Numelixa experience.',
@@ -65,7 +65,7 @@ class _LaunchGateState extends State<LaunchGate> {
     try { done = await _storage.read(key: _completedKey) == 'true'; } catch (_) {}
     if (!done) {
       // Preload all welcome photos before showing page one.
-      try { await Future.wait(_items.map((item) => precacheImage(NetworkImage(item.photo), context))); } catch (_) {}
+      try { await precacheImage(const AssetImage('assets/welcome_person.webp'), context); } catch (_) {}
     }
     if (mounted) setState(() => _completed = done);
   }
@@ -188,7 +188,7 @@ class _WelcomePage extends StatelessWidget {
             boxShadow: const [BoxShadow(color: Color(0x18315C9A), blurRadius: 20, offset: Offset(0, 9))],
           ),
           child: Stack(fit: StackFit.expand, children: [
-            Image.network(content.photo, fit: BoxFit.cover, alignment: Alignment.center,
+            Image.asset(content.photo, fit: BoxFit.cover, alignment: Alignment.center,
               errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
                   colors: [Color(0xFF0B2A54), Color(0xFF07172F)])))),
