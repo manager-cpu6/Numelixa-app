@@ -588,6 +588,7 @@ class _AuthScreenState extends State<_AuthScreen> {
   final _password = TextEditingController();
   final _apiKey = TextEditingController();
   bool _creating = false;
+  bool _showAuthOptions = false;
   bool _phoneMode = false;
   bool _phoneCodeSent = false;
   final _phone = TextEditingController();
@@ -809,31 +810,48 @@ class _AuthScreenState extends State<_AuthScreen> {
                   const SizedBox(height: 6),
                   Text(_creating ? 'Set up your secure Numelixa account.' : 'Sign in to continue to your Numelixa account.',
                     style: const TextStyle(color: Color(0xFFA7BCD4), fontSize: 13, height: 1.45)),
-                  if (!_phoneMode) ...[
-                    const SizedBox(height: 20),
+                  if (!_showAuthOptions) ...[
+                    const SizedBox(height: 24),
                     OutlinedButton(
                       onPressed: auth.isValidating ? null : _google,
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
+                        minimumSize: const Size.fromHeight(56),
                         foregroundColor: Colors.white,
                         backgroundColor: const Color(0xFF102743),
                         side: const BorderSide(color: Color(0xFF315477)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-                        Icon(Icons.g_mobiledata_rounded, size: 30, color: Color(0xFF69A9FF)),
-                        SizedBox(width: 9),
-                        Text('Continue with Google', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Icon(Icons.g_mobiledata_rounded, size: 31, color: Color(0xFF69A9FF)),
+                        SizedBox(width: 10),
+                        Text('Continue with Google', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                       ]),
                     ),
-                    const SizedBox(height: 17),
-                    Row(children: const [
-                      Expanded(child: Divider(color: Color(0xFF29425D))),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('OR USE EMAIL', style: TextStyle(color: Color(0xFF7F9AB8),
-                          fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800))),
-                      Expanded(child: Divider(color: Color(0xFF29425D))),
-                    ]),
-                  ],
+                    const SizedBox(height: 13),
+                    OutlinedButton.icon(
+                      onPressed: auth.isValidating ? null : () => setState(() { _showAuthOptions = true; _phoneMode = false; _error = null; }),
+                      icon: const Icon(Icons.mail_outline_rounded),
+                      label: const Text('Continue with Email', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        foregroundColor: const Color(0xFFEAF4FF),
+                        backgroundColor: const Color(0xFF0B1D33),
+                        side: const BorderSide(color: Color(0xFF315477)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!, style: const TextStyle(color: Color(0xFFFFA9BD), height: 1.4)),
+                    ],
+                  ] else ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: auth.isValidating ? null : () => setState(() { _showAuthOptions = false; _error = null; }),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: const Text('Back to sign-in options'),
+                        style: TextButton.styleFrom(foregroundColor: cyan),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   Row(children: [
                     Expanded(child: _AuthModeButton(label: 'Sign in', selected: !_creating,
@@ -939,6 +957,7 @@ class _AuthScreenState extends State<_AuthScreen> {
                     const SizedBox(height: 9),
                     OutlinedButton(onPressed: auth.isValidating ? null : _apiKeyLogin,
                       child: const Text('Connect API key')),
+                  ],
                   ],
                 ]),
               ),
