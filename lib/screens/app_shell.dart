@@ -961,6 +961,7 @@ class _AuthScreenState extends State<_AuthScreen> {
                   ],
                 ]),
               ),
+              if (_showAuthOptions) ...[
               const SizedBox(height: 18),
               const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.shield_outlined, size: 15, color: Color(0xFF55D8B8)),
@@ -972,6 +973,8 @@ class _AuthScreenState extends State<_AuthScreen> {
               Center(child: Text(_creating ? 'Already registered? Sign in' : 'New to Numelixa? Create an account',
                 style: const TextStyle(color: Color(0xFFA8BED5), fontSize: 12))),
               const SizedBox(height: 22),
+
+              ],
             ]),
           ),
         ))),
