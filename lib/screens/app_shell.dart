@@ -794,6 +794,22 @@ class _AuthScreenState extends State<_AuthScreen> {
                 const SizedBox(height: 5),
                 const Text('Your numbers. Your world.',
                   style: TextStyle(color: Color(0xFFAAC2DE), fontSize: 13, letterSpacing: .2)),
+                const SizedBox(height: 17),
+                Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
+                  for (final brand in const ['WhatsApp', 'Telegram', 'TikTok', 'Facebook'])
+                    Container(width: 43, height: 43, alignment: Alignment.center,
+                      decoration: BoxDecoration(color: const Color(0xFF0C2340), borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF294D70))),
+                      child: ServiceBrandIcon(name: brand, size: 24)),
+                ]),
+                const SizedBox(height: 10),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(color: const Color(0x2215B8A6), borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: const Color(0x5535DDB8))),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.shield_rounded, size: 14, color: Color(0xFF55DDBA)),
+                    SizedBox(width: 6), Text('Secure access · Global coverage', style: TextStyle(color: Color(0xFFB9E9E3), fontSize: 10, fontWeight: FontWeight.w700)),
+                  ])),
               ])),
               const SizedBox(height: 28),
               Container(
@@ -2803,14 +2819,22 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
                 Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: const Color(0x2237DFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x554FCBFF))), child: const Text('USD', style: TextStyle(color: Color(0xFFB9EFFF), fontSize: 10, fontWeight: FontWeight.w900))),
               ]),
               const SizedBox(height: 19),
-              Text(value == null ? '—' : '\${(double.tryParse(value.toString()) ?? 0).toStringAsFixed(2)}',
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.1)),
-              if (snapshot.hasError) Padding(padding: const EdgeInsets.only(top: 7), child: Text(snapshot.error.toString(), style: const TextStyle(color: Color(0xFFFF788C), fontSize: 11))),
+              Builder(builder: (context) {
+                final parsed = value is num ? value.toDouble() : double.tryParse(value?.toString().trim() ?? '');
+                final display = parsed == null || !parsed.isFinite ? (snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : '—') : '\${parsed.toStringAsFixed(2)}';
+                return FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(display,
+                  maxLines: 1, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.1)));
+              }),
+              if (snapshot.hasError) const Padding(padding: EdgeInsets.only(top: 7), child: Text('Balance could not be refreshed. Pull down to retry.', style: TextStyle(color: Color(0xFFFFC2CE), fontSize: 11))),
             ]),
           );
         }),
         const SizedBox(height: 8),
-        const Text('Add funds', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+        Row(children: [
+          const Expanded(child: Text('Add funds', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xFF102844), borderRadius: BorderRadius.circular(30)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.lock_rounded, size: 12, color: AppTheme.cyan), SizedBox(width: 5), Text('SECURE TOP-UP', style: TextStyle(fontSize: 9, color: AppTheme.cyan, fontWeight: FontWeight.w900, letterSpacing: .6))])),
+        ]),
         const SizedBox(height: 5),
         const Text('1. Choose how much to add.  2. Choose how to pay.  3. Follow the payment instructions.', style: TextStyle(color: Color(0xFF91A8C4), height: 1.5)),
         const SizedBox(height: 12),
