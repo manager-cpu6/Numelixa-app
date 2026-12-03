@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'screens/app_shell.dart';
+import 'screens/launch_gate.dart';
 import 'services/tapcode_service.dart';
 
 const _backgroundNotificationIconNames = <String, String>{
@@ -121,7 +122,7 @@ class NumelixaApp extends StatelessWidget {
           title: 'Numelixa',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
-          home: const AppShell(),
+          home: const LaunchGate(),
         ),
       );
 }
