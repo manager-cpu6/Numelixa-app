@@ -24,6 +24,7 @@ class _LaunchGateState extends State<LaunchGate> {
       title: 'Quick Verification',
       description: 'Get verification codes from the services you use, in seconds.',
       flag: '🇨🇦',
+      otherFlags: ['🇬🇧', '🇺🇸'],
       number: '+1 (343) 482-1301',
       services: ['WhatsApp'],
       eyebrow: 'GLOBAL VIRTUAL NUMBERS',
@@ -33,6 +34,7 @@ class _LaunchGateState extends State<LaunchGate> {
       title: 'Stay connected',
       description: 'Choose numbers for popular platforms and manage activations in one place.',
       flag: '🇬🇧',
+      otherFlags: ['🇺🇸', '🇨🇦'],
       number: '+44 7911 123456',
       services: ['Telegram', 'WhatsApp', 'imo', 'TikTok'],
       eyebrow: 'ONE ACCOUNT. MORE POSSIBILITIES.',
@@ -42,6 +44,7 @@ class _LaunchGateState extends State<LaunchGate> {
       title: 'Connect Without Limits',
       description: 'Stay connected worldwide with a faster, secure and simple Numelixa experience.',
       flag: '🌍',
+      otherFlags: ['🇺🇸', '🇬🇧'],
       number: '160+ countries',
       services: ['WhatsApp', 'Telegram', 'Facebook', 'TikTok', 'imo'],
       eyebrow: 'YOUR WORLD. OUR CONNECTION.',
@@ -153,9 +156,9 @@ class _LaunchGateState extends State<LaunchGate> {
 
 class _WelcomeContent {
   const _WelcomeContent({required this.photo, required this.title, required this.description,
-    required this.flag, required this.number, required this.services, required this.eyebrow});
+    required this.flag, required this.otherFlags, required this.number, required this.services, required this.eyebrow});
   final String photo, title, description, flag, number, eyebrow;
-  final List<String> services;
+  final List<String> otherFlags, services;
 }
 
 class _WelcomePage extends StatelessWidget {
@@ -188,8 +191,8 @@ class _WelcomePage extends StatelessWidget {
                 colors: [Color(0xDDF4F9FF), Color(0x22F4F9FF), Color(0x00000000)],
                 stops: [0, .48, 1]))),
             Positioned(top: 16, left: 14, child: _FlagPill(flag: content.flag)),
-            Positioned(top: 70, left: 14, child: _FlagPill(flag: content.flag == '🇨🇦' ? '🇬🇧' : '🇺🇸')),
-            Positioned(top: 124, left: 14, child: _FlagPill(flag: content.flag == '🇬🇧' ? '🇨🇦' : '🇺🇸')),
+            Positioned(top: 70, left: 14, child: _FlagPill(flag: content.otherFlags[0])),
+            Positioned(top: 124, left: 14, child: _FlagPill(flag: content.otherFlags[1])),
             Positioned(left: 12, right: 12, bottom: 14, child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
               decoration: BoxDecoration(color: Colors.white.withOpacity(.97), borderRadius: BorderRadius.circular(19),
