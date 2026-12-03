@@ -20,7 +20,7 @@ class _LaunchGateState extends State<LaunchGate> {
 
   static const _items = <_WelcomeContent>[
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=1000&auto=format&fit=crop&q=88',
+      photo: 'https://images.unsplash.com/photo-1615261293927-98277f3ecf83?auto=format&fit=crop&w=1200&q=88',
       title: 'Quick Verification',
       description: 'Get verification codes from the services you use, in seconds.',
       flag: '🇨🇦',
@@ -30,7 +30,7 @@ class _LaunchGateState extends State<LaunchGate> {
       eyebrow: 'GLOBAL VIRTUAL NUMBERS',
     ),
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=1000&auto=format&fit=crop&q=88',
+      photo: 'https://images.unsplash.com/photo-1659080547650-8ca2aea5531e?auto=format&fit=crop&w=1200&q=88',
       title: 'Stay connected',
       description: 'Choose numbers for popular platforms and manage activations in one place.',
       flag: '🇬🇧',
@@ -40,7 +40,7 @@ class _LaunchGateState extends State<LaunchGate> {
       eyebrow: 'ONE ACCOUNT. MORE POSSIBILITIES.',
     ),
     _WelcomeContent(
-      photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000&auto=format&fit=crop&q=88',
+      photo: 'https://images.unsplash.com/photo-1649399041424-0d758fba690b?auto=format&fit=crop&w=1200&q=88',
       title: 'Connect Without Limits',
       description: 'Stay connected worldwide with a faster, secure and simple Numelixa experience.',
       flag: '🌍',
@@ -182,7 +182,7 @@ class _WelcomePage extends StatelessWidget {
             boxShadow: const [BoxShadow(color: Color(0x18315C9A), blurRadius: 20, offset: Offset(0, 9))],
           ),
           child: Stack(fit: StackFit.expand, children: [
-            Image.network(content.photo, fit: BoxFit.cover, alignment: Alignment.topCenter,
+            Image.network(content.photo, fit: BoxFit.cover, alignment: Alignment.center,
               errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
                   colors: [Color(0xFFE8F5FF), Color(0xFF9CCBFF)])))),
