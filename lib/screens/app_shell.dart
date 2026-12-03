@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
@@ -821,8 +822,8 @@ class _AuthScreenState extends State<_AuthScreen> {
                         side: const BorderSide(color: Color(0xFF315477)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-                        Icon(Icons.g_mobiledata_rounded, size: 31, color: Color(0xFF69A9FF)),
-                        SizedBox(width: 10),
+                        _GoogleBrandLogo(size: 23),
+                        SizedBox(width: 11),
                         Text('Continue with Google', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                       ]),
                     ),
@@ -1281,22 +1282,38 @@ class _DataCard extends StatefulWidget {
   State<_DataCard> createState() => _DataCardState();
 }
 class _DataCardState extends State<_DataCard> with WidgetsBindingObserver {
-  late Future<Map<String, dynamic>> _future;
+  double? _balanceValue;
+  bool _loaded = false;
+  bool _refreshing = false;
   Timer? _refreshTimer;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
-    // Keep the home balance synchronized with server-side payment credits.
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(_load);
-    });
+    _refreshBalance();
+    // Quiet background polling never replaces the displayed balance with a spinner.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshBalance());
   }
-  void _load() { _future = NumelixaRepository().balance(token: context.read<AuthService>().accessToken!); }
+  Future<void> _refreshBalance() async {
+    if (_refreshing || !mounted) return;
+    _refreshing = true;
+    try {
+      final response = await NumelixaRepository().balance(token: context.read<AuthService>().accessToken!);
+      final next = double.tryParse(response['balance']?.toString() ?? '');
+      if (mounted && next != null && next.isFinite && (!_loaded || _balanceValue != next)) {
+        setState(() { _balanceValue = next; _loaded = true; });
+      } else if (mounted && !_loaded) {
+        setState(() => _loaded = true);
+      }
+    } catch (_) {
+      if (mounted && !_loaded) setState(() => _loaded = true);
+    } finally {
+      _refreshing = false;
+    }
+  }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) setState(_load);
+    if (state == AppLifecycleState.resumed) _refreshBalance();
   }
   @override
   void dispose() {
@@ -1305,29 +1322,30 @@ class _DataCardState extends State<_DataCard> with WidgetsBindingObserver {
     super.dispose();
   }
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(18), child: FutureBuilder<Map<String, dynamic>>(
-    future: _future,
-    builder: (context, snapshot) {
-      final value = snapshot.data?['balance'];
-      return Row(children: [
-        Icon(widget.icon, color: AppTheme.cyan, size: 27),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.title, style: const TextStyle(color: Color(0xFF91A8C4), fontSize: 12)),
-          const SizedBox(height: 5),
-          if (snapshot.connectionState == ConnectionState.waiting)
-            const SizedBox(height: 23, width: 23, child: CircularProgressIndicator(strokeWidth: 2))
-          else if (snapshot.hasError)
-            const Text('Balance unavailable', style: TextStyle(color: Color(0xFFFF788C)))
-          else
-            Text(value == null ? 'Balance unavailable' : '\$${(double.tryParse(value.toString()) ?? 0).toStringAsFixed(2)} USD', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-        ])),
-        IconButton(onPressed: () => setState(_load), icon: const Icon(Icons.refresh_rounded), tooltip: 'Refresh'),
-      ]);
-    },
-  )));
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
+    Icon(widget.icon, color: AppTheme.cyan, size: 27),
+    const SizedBox(width: 13),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(widget.title, style: const TextStyle(color: Color(0xFF91A8C4), fontSize: 12)),
+      const SizedBox(height: 5),
+      Text(_balanceValue == null ? (_loaded ? 'Balance unavailable' : '—') : '\$${_balanceValue!.toStringAsFixed(2)} USD',
+        style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: _balanceValue == null ? const Color(0xFFFF788C) : Colors.white)),
+    ])),
+  ])));
 }
 
+class _GoogleBrandLogo extends StatelessWidget {
+  const _GoogleBrandLogo({required this.size});
+  final double size;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: SvgPicture.string(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/>'
+    '<path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 2-6.8 2-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44z"/>'
+    '<path fill="#FBBC05" d="M12.8 27.8a12 12 0 0 1 0-7.6V15H5.9a20 20 0 0 0 0 18z"/>'
+    '<path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.2c1.6-4.7 6-8.1 11.2-8.1z"/>'
+    '</svg>', fit: BoxFit.contain));
+}
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.destination});
   final IconData icon; final String title, subtitle, destination;
@@ -2508,9 +2526,15 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
       _ethiopiaPaymentTimer = Timer.periodic(const Duration(seconds: 5), (_) => _verifyEthiopiaPayment());
       await _verifyEthiopiaPayment();
     } on ApiException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      if (mounted) {
+        setState(() => _ethiopiaSwipe = 0);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to prepare the Ethiopia payment. Please retry.')));
+      if (mounted) {
+        setState(() => _ethiopiaSwipe = 0);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to prepare the Ethiopia payment. Please retry.')));
+      }
     } finally {
       if (mounted) setState(() => _creating = false);
     }
