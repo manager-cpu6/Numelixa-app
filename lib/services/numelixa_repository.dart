@@ -80,8 +80,21 @@ class NumelixaRepository {
   Future<Map<String, dynamic>> ethiopiaPaymentMethods() =>
       _api.get('/api/payments/ethiopia/methods');
 
-  Future<Map<String, dynamic>> createEthiopiaPayment({required String token, required double amountUsd, required String method, required String payerPhone, String payerName = ''}) =>
-      _api.post('/api/payments/ethiopia/create', accessToken: token, body: {'amountUsd': amountUsd, 'method': method, 'payerPhone': payerPhone, 'payerName': payerName});
+  Future<Map<String, dynamic>> createEthiopiaPayment({required String token, required double amountUsd, required String method, required String payerPhone, String payerName = ''}) async {
+    // Mint the required single-use checkout token from the authenticated mobile session.
+    final session = await _api.post('/api/payments/ethiopia/session', accessToken: token);
+    final checkoutToken = (session['token'] ?? '').toString().trim();
+    if (session['ok'] != true || checkoutToken.length < 40) {
+      throw const ApiException('Unable to start a secure Ethiopia payment session. Please try again.');
+    }
+    return _api.post('/api/payments/ethiopia/create', body: {
+      'checkoutToken': checkoutToken,
+      'amountUsd': amountUsd,
+      'method': method,
+      'payerPhone': payerPhone,
+      'payerName': payerName,
+    });
+  }
 
   Future<Map<String, dynamic>> ethiopiaPaymentStatus({required String token, required String orderId}) =>
       _api.get('/api/payments/ethiopia/status?orderId=${Uri.encodeQueryComponent(orderId)}', accessToken: token);
