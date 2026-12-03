@@ -16,6 +16,7 @@ class _LaunchGateState extends State<LaunchGate> {
   static const _completedKey = 'numelixa_onboarding_completed_v1';
   bool? _completed;
   int _page = 0;
+  bool _transitioning = false;
   late final PageController _pages = PageController();
 
   static const _items = <_WelcomeContent>[
@@ -61,11 +62,27 @@ class _LaunchGateState extends State<LaunchGate> {
     if (mounted) setState(() => _completed = done);
   }
 
+  Future<void> _advance() async {
+    if (_transitioning || _page >= 2 || !_pages.hasClients) return;
+    setState(() => _transitioning = true);
+    try {
+      await _pages.nextPage(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      if (mounted && _page < 2) setState(() => _transitioning = false);
+    }
+  }
+
   Future<void> _finish() async {
+    if (_transitioning) return;
+    setState(() => _transitioning = true);
     try {
       await _storage.write(key: _completedKey, value: 'true');
     } catch (_) {
       if (!mounted) return;
+      setState(() => _transitioning = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not save setup. Please try again.')),
       );
@@ -123,7 +140,10 @@ class _LaunchGateState extends State<LaunchGate> {
                   controller: _pages,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _items.length,
-                  onPageChanged: (value) => setState(() => _page = value),
+                  onPageChanged: (value) => setState(() {
+                    _page = value;
+                    _transitioning = false;
+                  }),
                   itemBuilder: (context, index) => _WelcomePage(content: _items[index]),
                 ),
               ),
@@ -149,16 +169,7 @@ class _LaunchGateState extends State<LaunchGate> {
                       width: double.infinity,
                       height: 56,
                       child: FilledButton(
-                        onPressed: () {
-                          if (_page == 2) {
-                            _finish();
-                          } else {
-                            _pages.nextPage(
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOutCubic,
-                            );
-                          }
-                        },
+                        onPressed: _transitioning ? null : (_page == 2 ? _finish : _advance),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF087BFF),
                           foregroundColor: Colors.white,
@@ -166,7 +177,10 @@ class _LaunchGateState extends State<LaunchGate> {
                           shadowColor: const Color(0x66358DFF),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                         ),
-                        child: Row(
+                        child: _transitioning && _page == 2
+                            ? const SizedBox(width: 21, height: 21,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(_page == 2 ? 'Get Started' : 'Next',
