@@ -12,7 +12,7 @@ class LaunchGate extends StatefulWidget {
 
 class _LaunchGateState extends State<LaunchGate> {
   static const _storage = FlutterSecureStorage();
-  static const _completedKey = 'numelixa_onboarding_completed_v1';
+  static const _completedKey = 'numelixa_onboarding_completed_v2';
   bool? _completed;
   int _page = 0;
   bool _transitioning = false;
@@ -21,6 +21,7 @@ class _LaunchGateState extends State<LaunchGate> {
   static const _items = <_WelcomeContent>[
     _WelcomeContent(
       photo: 'https://images.unsplash.com/photo-1615261293927-98277f3ecf83?auto=format&fit=crop&w=1200&q=88',
+      examples: ['+1', '+44', '+251'],
       title: 'Quick Verification',
       description: 'Get verification codes from the services you use, in seconds.',
       flag: '🇨🇦',
@@ -31,6 +32,7 @@ class _LaunchGateState extends State<LaunchGate> {
     ),
     _WelcomeContent(
       photo: 'https://images.unsplash.com/photo-1659080547650-8ca2aea5531e?auto=format&fit=crop&w=1200&q=88',
+      examples: ['+44', '+1', '+251'],
       title: 'Stay connected',
       description: 'Choose numbers for popular platforms and manage activations in one place.',
       flag: '🇬🇧',
@@ -41,6 +43,7 @@ class _LaunchGateState extends State<LaunchGate> {
     ),
     _WelcomeContent(
       photo: 'https://images.unsplash.com/photo-1649399041424-0d758fba690b?auto=format&fit=crop&w=1200&q=88',
+      examples: ['+1', '+44', '+251'],
       title: 'Connect Without Limits',
       description: 'Stay connected worldwide with a faster, secure and simple Numelixa experience.',
       flag: '🌍',
@@ -59,9 +62,11 @@ class _LaunchGateState extends State<LaunchGate> {
 
   Future<void> _loadState() async {
     var done = false;
-    try {
-      done = await _storage.read(key: _completedKey) == 'true';
-    } catch (_) {}
+    try { done = await _storage.read(key: _completedKey) == 'true'; } catch (_) {}
+    if (!done) {
+      // Preload all welcome photos before showing page one.
+      try { await Future.wait(_items.map((item) => precacheImage(NetworkImage(item.photo), context))); } catch (_) {}
+    }
     if (mounted) setState(() => _completed = done);
   }
 
@@ -106,7 +111,7 @@ class _LaunchGateState extends State<LaunchGate> {
     }
     if (_completed!) return const AppShell();
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F9FF),
+      backgroundColor: const Color(0xFF050D1C),
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -114,7 +119,7 @@ class _LaunchGateState extends State<LaunchGate> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Image.asset('assets/numelixa_app_icon.webp', width: 38, height: 38),
               const SizedBox(width: 9),
-              const Text('Numelixa', style: TextStyle(color: Color(0xFF082A63), fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+              const Text('Numelixa', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.8)),
             ]),
           ),
           Expanded(child: PageView.builder(
@@ -155,9 +160,10 @@ class _LaunchGateState extends State<LaunchGate> {
 }
 
 class _WelcomeContent {
-  const _WelcomeContent({required this.photo, required this.title, required this.description,
+  const _WelcomeContent({required this.photo, required this.examples, required this.title, required this.description,
     required this.flag, required this.otherFlags, required this.number, required this.services, required this.eyebrow});
   final String photo, title, description, flag, number, eyebrow;
+  final List<String> examples;
   final List<String> otherFlags, services;
 }
 
@@ -185,10 +191,10 @@ class _WelcomePage extends StatelessWidget {
             Image.network(content.photo, fit: BoxFit.cover, alignment: Alignment.center,
               errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [Color(0xFFE8F5FF), Color(0xFF9CCBFF)])))),
+                  colors: [Color(0xFF0B2A54), Color(0xFF07172F)])))),
             const DecoratedBox(decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
-                colors: [Color(0xDDF4F9FF), Color(0x22F4F9FF), Color(0x00000000)],
+                colors: [Color(0x00000000), Color(0x22030A18), Color(0xBB030A18)],
                 stops: [0, .48, 1]))),
             Positioned(top: 16, left: 14, child: _FlagPill(flag: content.flag)),
             Positioned(top: 70, left: 14, child: _FlagPill(flag: content.otherFlags[0])),
@@ -224,15 +230,22 @@ class _WelcomePage extends StatelessWidget {
         ),
         const SizedBox(height: 21),
         Text(content.eyebrow, textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF087BCE), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
+          style: const TextStyle(color: Color(0xFF42D8F5), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
         Text(content.title, textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF082A63), fontSize: 29, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+          style: const TextStyle(color: Colors.white, fontSize: 29, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.8)),
         const SizedBox(height: 9),
         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340),
           child: Text(content.description, textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF435B7B), fontSize: 14, height: 1.5))),
-        const SizedBox(height: 14),
+            style: const TextStyle(color: Color(0xFFB5C9E2), fontSize: 14, height: 1.5))),
+        const SizedBox(height: 12),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8,
+          children: content.examples.map((code) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: const Color(0xFF10284A), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF2C5B8D))),
+            child: Text(code, style: const TextStyle(color: Color(0xFFBDEBFF), fontSize: 12, fontWeight: FontWeight.w900)),
+          )).toList()),
+        const SizedBox(height: 12),
         Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 9,
           children: content.services.map((name) => Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
