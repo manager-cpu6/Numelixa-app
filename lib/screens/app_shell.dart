@@ -2299,7 +2299,10 @@ class _WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
   late Future<Map<String, dynamic>> _transactions;
-  late Future<Map<String, dynamic>> _balance;
+  double? _walletBalance;
+  bool _walletBalanceLoading = true;
+  bool _walletBalanceRefreshing = false;
+  Timer? _walletBalanceTimer;
   late Future<Map<String, dynamic>> _assets;
   final TextEditingController _localPhone = TextEditingController();
   final TextEditingController _ethiopiaPhone = TextEditingController();
@@ -2337,14 +2340,15 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
   String _transactionSearch = '';
 
   @override
-  void dispose() { _localPhone.dispose(); _ethiopiaPhone.dispose(); _ethiopiaPayerName.dispose(); _amountController.dispose(); _cryptoSearch.dispose(); _depositTimer?.cancel(); _depositStatusTimer?.cancel(); _localPaymentTimer?.cancel(); _ethiopiaPaymentTimer?.cancel(); WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+  void dispose() { _localPhone.dispose(); _ethiopiaPhone.dispose(); _ethiopiaPayerName.dispose(); _amountController.dispose(); _cryptoSearch.dispose(); _depositTimer?.cancel(); _depositStatusTimer?.cancel(); _localPaymentTimer?.cancel(); _ethiopiaPaymentTimer?.cancel(); _walletBalanceTimer?.cancel(); WidgetsBinding.instance.removeObserver(this); super.dispose(); }
 
   @override
-  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _load(); }
+  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _load(); _walletBalanceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _refreshWalletBalance()); }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _refreshWalletBalance();
       if (_pendingLocalOrderId != null) _verifyLocalPayment();
       if (_ethiopiaOrder != null && _ethiopiaOrder?['status'] != 'paid') _verifyEthiopiaPayment();
     }
@@ -2361,7 +2365,7 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
       if (mounted) setState(() { _ethiopiaMethods = methods; _ethiopiaPaymentsOpen = available; if (availableMethods.isNotEmpty && !availableMethods.contains(_ethiopiaMethod)) _ethiopiaMethod = availableMethods.first; });
     }).catchError((_) { if (mounted) setState(() => _ethiopiaPaymentsOpen = false); });
     _transactions = repo.transactions(token: token);
-    _balance = repo.balance(token: token);
+    _refreshWalletBalance();
     _assets = repo.depositAssets(token: token);
     repo.walletPricing(token: token).then((data) {
       final pricing = data['pricing'];
@@ -2375,6 +2379,37 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
         if (current < _minTopupUsd || current > _maxTopupUsd) _amountController.text = _minTopupUsd.toStringAsFixed(2);
       });
     }).catchError((_) {});
+  }
+  double? _extractWalletUsd(Map<String, dynamic> response) {
+    dynamic value = response['balance'] ?? response['balanceUsd'] ?? response['availableBalance'] ?? response['walletBalance'];
+    if (value == null && response['wallet'] is Map) {
+      final wallet = Map<String, dynamic>.from(response['wallet'] as Map);
+      value = wallet['balance'] ?? wallet['balanceUsd'] ?? wallet['availableBalance'];
+    }
+    if (value is num) return value.toDouble().isFinite ? value.toDouble() : null;
+    final parsed = double.tryParse(value?.toString().trim() ?? '');
+    return parsed != null && parsed.isFinite ? parsed : null;
+  }
+
+  Future<void> _refreshWalletBalance() async {
+    if (!mounted || _walletBalanceRefreshing) return;
+    final token = context.read<AuthService>().accessToken;
+    if (token == null || token.isEmpty) return;
+    _walletBalanceRefreshing = true;
+    try {
+      final response = await NumelixaRepository().balance(token: token);
+      final next = response['ok'] == true ? _extractWalletUsd(response) : null;
+      if (mounted && next != null) {
+        setState(() { _walletBalance = next; _walletBalanceLoading = false; });
+      } else if (mounted && _walletBalance == null) {
+        setState(() => _walletBalanceLoading = false);
+      }
+    } catch (_) {
+      // Keep the last known amount on screen. Refresh continues silently.
+      if (mounted && _walletBalance == null) setState(() => _walletBalanceLoading = false);
+    } finally {
+      _walletBalanceRefreshing = false;
+    }
   }
 
   List<Map<String, dynamic>> _asMaps(dynamic value) =>
@@ -2415,7 +2450,8 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
       final status = (result['status'] ?? 'pending').toString();
       if (status == 'paid') {
         if (mounted) {
-          setState(() { _balance = NumelixaRepository().balance(token: auth.accessToken!); _transactions = NumelixaRepository().transactions(token: auth.accessToken!); });
+          setState(() { _transactions = NumelixaRepository().transactions(token: auth.accessToken!); });
+          _refreshWalletBalance();
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment confirmed. Your USD wallet has been updated.')));
           await _showOfficialReceipt(orderId);
         }
@@ -2448,9 +2484,9 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
         _pendingLocalOrderId = null;
         if (mounted) {
           setState(() {
-            _balance = repo.balance(token: token);
             _transactions = repo.transactions(token: token);
           });
+          _refreshWalletBalance();
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Local payment confirmed. Your wallet has been refreshed.')));
           await _showOfficialReceipt(orderId);
         }
@@ -2568,7 +2604,8 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
         _ethiopiaPaymentTimer?.cancel();
         _ethiopiaPaymentTimer = null;
         if (mounted) {
-          setState(() { _ethiopiaOrder = {...?_ethiopiaOrder, 'status': 'paid'}; _balance = repo.balance(token: token); _transactions = repo.transactions(token: token); });
+          setState(() { _ethiopiaOrder = {...?_ethiopiaOrder, 'status': 'paid'}; _transactions = repo.transactions(token: token); });
+          _refreshWalletBalance();
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment verified. Your wallet has been credited.')));
           _showOfficialReceipt(orderId);
         }
@@ -2619,7 +2656,8 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
       if (status == 'paid') {
         _depositStatus = 'paid';
         _depositStatusTimer?.cancel();
-        setState(() { _balance = repo.balance(token: token); _transactions = repo.transactions(token: token); });
+        setState(() { _transactions = repo.transactions(token: token); });
+        _refreshWalletBalance();
         _updateDepositDialog?.call(() {});
         if (Navigator.of(context).canPop()) Navigator.of(context).pop();
         await _showOfficialReceipt(orderId);
@@ -2795,40 +2833,39 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Wallet')),
-    body: RefreshIndicator(onRefresh: () async => setState(_load), child: ListView(
+    body: RefreshIndicator(onRefresh: () async { setState(_load); await _refreshWalletBalance(); }, child: ListView(
       padding: const EdgeInsets.all(14), children: [
-        FutureBuilder<Map<String, dynamic>>(future: _balance, builder: (context, snapshot) {
-          final value = snapshot.data?['balance'];
-          return Container(
-            padding: const EdgeInsets.all(21),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF174477), Color(0xFF0C2749), Color(0xFF07162B)]),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFF2C659B)),
-              boxShadow: const [BoxShadow(color: Color(0x331677FF), blurRadius: 26, offset: Offset(0, 12))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0x2237DFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.cyan)),
-                const SizedBox(width: 11),
-                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('NUMELIXA WALLET', style: TextStyle(color: Color(0xFF8FDFFF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-                  SizedBox(height: 4),
-                  Text('Available balance', style: TextStyle(color: Color(0xFFB5C9E2), fontSize: 12, fontWeight: FontWeight.w600)),
-                ])),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: const Color(0x2237DFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x554FCBFF))), child: const Text('USD', style: TextStyle(color: Color(0xFFB9EFFF), fontSize: 10, fontWeight: FontWeight.w900))),
-              ]),
-              const SizedBox(height: 19),
-              Builder(builder: (context) {
-                final parsed = value is num ? value.toDouble() : double.tryParse(value?.toString().trim() ?? '');
-                final display = parsed == null || !parsed.isFinite ? (snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : '—') : '\$${parsed.toStringAsFixed(2)}';
-                return FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(display,
-                  maxLines: 1, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.1)));
-              }),
-              if (snapshot.hasError) const Padding(padding: EdgeInsets.only(top: 7), child: Text('Balance could not be refreshed. Pull down to retry.', style: TextStyle(color: Color(0xFFFFC2CE), fontSize: 11))),
+        Container(
+          padding: const EdgeInsets.all(21),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF174477), Color(0xFF0C2749), Color(0xFF07162B)]),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFF2C659B)),
+            boxShadow: const [BoxShadow(color: Color(0x331677FF), blurRadius: 26, offset: Offset(0, 12))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0x2237DFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.cyan)),
+              const SizedBox(width: 11),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('NUMELIXA WALLET', style: TextStyle(color: Color(0xFF8FDFFF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                SizedBox(height: 4),
+                Text('Available balance', style: TextStyle(color: Color(0xFFB5C9E2), fontSize: 12, fontWeight: FontWeight.w600)),
+              ])),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: const Color(0x2237DFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x554FCBFF))), child: const Text('USD', style: TextStyle(color: Color(0xFFB9EFFF), fontSize: 10, fontWeight: FontWeight.w900))),
             ]),
-          );
-        }),
+            const SizedBox(height: 19),
+            AnimatedSwitcher(duration: const Duration(milliseconds: 180), child: FittedBox(
+              key: ValueKey<String>(_walletBalance == null ? 'wallet-loading' : 'wallet-${_walletBalance!.toStringAsFixed(2)}'),
+              alignment: Alignment.centerLeft, fit: BoxFit.scaleDown,
+              child: Text(
+                _walletBalance == null ? (_walletBalanceLoading ? '••••••' : 'Balance unavailable') : '\$${_walletBalance!.toStringAsFixed(2)}',
+                maxLines: 1,
+                style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.1),
+              ),
+            )),
+          ]),
+        ),
         const SizedBox(height: 8),
         Row(children: [
           const Expanded(child: Text('Add funds', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
