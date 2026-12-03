@@ -990,8 +990,14 @@ class _AuthScreenState extends State<_AuthScreen> {
               Center(child: Text(_creating ? 'Already registered? Sign in' : 'New to Numelixa? Create an account',
                 style: const TextStyle(color: Color(0xFFA8BED5), fontSize: 12))),
               const SizedBox(height: 22),
-
               ],
+              const SizedBox(height: 20),
+              Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 22, height: 22, alignment: Alignment.center, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF35DDF5), Color(0xFF168BFF)]), borderRadius: BorderRadius.circular(7)), child: const Text('T', style: TextStyle(color: Color(0xFF061225), fontSize: 14, fontWeight: FontWeight.w900))),
+                const SizedBox(width: 8),
+                const Text('Powered By: ', style: TextStyle(color: Color(0xFF8198B5), fontSize: 11, fontWeight: FontWeight.w600)),
+                const Text('Tavort', style: TextStyle(color: Color(0xFFB9D4F1), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .5)),
+              ])),
             ]),
           ),
         ))),
@@ -1315,7 +1321,8 @@ class _DataCardState extends State<_DataCard> with WidgetsBindingObserver {
     _refreshing = true;
     try {
       final response = await NumelixaRepository().balance(token: context.read<AuthService>().accessToken!);
-      final next = double.tryParse(response['balance']?.toString() ?? '');
+      final rawBalance = response['balance'] ?? response['balanceUsd'] ?? response['availableBalance'] ?? response['walletBalance'];
+      final next = rawBalance is num ? rawBalance.toDouble() : double.tryParse(rawBalance?.toString().trim() ?? '');
       if (mounted && next != null && next.isFinite && (!_loaded || _balanceValue != next)) {
         setState(() { _balanceValue = next; _loaded = true; });
       } else if (mounted && !_loaded) {
@@ -1344,7 +1351,7 @@ class _DataCardState extends State<_DataCard> with WidgetsBindingObserver {
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(widget.title, style: const TextStyle(color: Color(0xFF91A8C4), fontSize: 12)),
       const SizedBox(height: 5),
-      Text(_balanceValue == null ? (_loaded ? 'Balance unavailable' : '••••••') : '\${_balanceValue!.toStringAsFixed(2)} USD',
+      Text(_balanceValue == null ? (_loaded ? 'Balance unavailable' : '••••••') : '${_balanceValue!.toStringAsFixed(2)} USD',
         style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: _balanceValue == null ? const Color(0xFFFF788C) : Colors.white)),
     ])),
   ])));
