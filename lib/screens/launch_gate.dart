@@ -93,7 +93,6 @@ class _LaunchGateState extends State<LaunchGate> {
     }
     if (_completed!) return const AppShell();
 
-    final item = _items[_page];
     return Scaffold(
       backgroundColor: const Color(0xFF061225),
       body: DecoratedBox(
@@ -178,12 +177,7 @@ class _LaunchGateState extends State<LaunchGate> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    TextButton(
-                      onPressed: _page == 2 ? null : _finish,
-                      child: Text(_page == 2 ? ' ' : 'Skip',
-                        style: const TextStyle(color: Color(0xFF91ABC6))),
-                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
