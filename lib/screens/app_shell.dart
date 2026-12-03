@@ -2821,7 +2821,7 @@ class _WalletPageState extends State<_WalletPage> with WidgetsBindingObserver {
               const SizedBox(height: 19),
               Builder(builder: (context) {
                 final parsed = value is num ? value.toDouble() : double.tryParse(value?.toString().trim() ?? '');
-                final display = parsed == null || !parsed.isFinite ? (snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : '—') : '\${parsed.toStringAsFixed(2)}';
+                final display = parsed == null || !parsed.isFinite ? (snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : '—') : '\$${parsed.toStringAsFixed(2)}';
                 return FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(display,
                   maxLines: 1, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1.1)));
               }),
