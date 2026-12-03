@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../screens/app_shell.dart';
+import '../widgets/service_brand_icon.dart';
 
-/// Shows the three-page introduction once per installation, then hands off to
-/// the existing AppShell/authentication flow. Completion is persisted securely.
+/// A one-time, photo-led introduction to Numelixa.
 class LaunchGate extends StatefulWidget {
   const LaunchGate({super.key});
-
   @override
   State<LaunchGate> createState() => _LaunchGateState();
 }
@@ -21,28 +20,31 @@ class _LaunchGateState extends State<LaunchGate> {
 
   static const _items = <_WelcomeContent>[
     _WelcomeContent(
-      eyebrow: 'GLOBAL VIRTUAL NUMBERS',
+      photo: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=1000&auto=format&fit=crop&q=88',
       title: 'Quick Verification',
       description: 'Get verification codes from the services you use, in seconds.',
-      icon: Icons.verified_user_rounded,
-      chips: ['🇨🇦  Canada', '🇬🇧  United Kingdom', '🇺🇸  United States'],
-      services: ['WhatsApp', 'Telegram'],
+      flag: '🇨🇦',
+      number: '+1 (343) 482-1301',
+      services: ['WhatsApp'],
+      eyebrow: 'GLOBAL VIRTUAL NUMBERS',
     ),
     _WelcomeContent(
-      eyebrow: 'ONE ACCOUNT. MORE POSSIBILITIES.',
+      photo: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=1000&auto=format&fit=crop&q=88',
       title: 'Stay connected',
-      description: 'Choose numbers for popular platforms and manage your activations in one place.',
-      icon: Icons.public_rounded,
-      chips: ['🇬🇧  +44', '🇺🇸  +1', '🇨🇦  +1'],
-      services: ['Telegram', 'WhatsApp', 'TikTok', 'imo'],
+      description: 'Choose numbers for popular platforms and manage activations in one place.',
+      flag: '🇬🇧',
+      number: '+44 7911 123456',
+      services: ['Telegram', 'WhatsApp', 'imo', 'TikTok'],
+      eyebrow: 'ONE ACCOUNT. MORE POSSIBILITIES.',
     ),
     _WelcomeContent(
-      eyebrow: 'YOUR WORLD. OUR CONNECTION.',
+      photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000&auto=format&fit=crop&q=88',
       title: 'Connect Without Limits',
-      description: 'A faster, secure and simple way to stay connected worldwide with Numelixa.',
-      icon: Icons.language_rounded,
-      chips: ['Fast & reliable', 'Secure & private', 'Global coverage'],
-      services: ['Global access', 'One secure account'],
+      description: 'Stay connected worldwide with a faster, secure and simple Numelixa experience.',
+      flag: '🌍',
+      number: '160+ countries',
+      services: ['WhatsApp', 'Telegram', 'Facebook', 'TikTok', 'imo'],
+      eyebrow: 'YOUR WORLD. OUR CONNECTION.',
     ),
   ];
 
@@ -56,9 +58,7 @@ class _LaunchGateState extends State<LaunchGate> {
     var done = false;
     try {
       done = await _storage.read(key: _completedKey) == 'true';
-    } catch (_) {
-      // If secure storage is temporarily unavailable, keep onboarding usable.
-    }
+    } catch (_) {}
     if (mounted) setState(() => _completed = done);
   }
 
@@ -66,10 +66,7 @@ class _LaunchGateState extends State<LaunchGate> {
     if (_transitioning || _page >= 2 || !_pages.hasClients) return;
     setState(() => _transitioning = true);
     try {
-      await _pages.nextPage(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
+      await _pages.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
     } finally {
       if (mounted && _page < 2) setState(() => _transitioning = false);
     }
@@ -89,9 +86,7 @@ class _LaunchGateState extends State<LaunchGate> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const AppShell()),
-    );
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const AppShell()));
   }
 
   @override
@@ -103,120 +98,63 @@ class _LaunchGateState extends State<LaunchGate> {
   @override
   Widget build(BuildContext context) {
     if (_completed == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF061225),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF35D6E3))),
-      );
+      return const Scaffold(backgroundColor: Color(0xFFF5F9FF),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFF087BFF))));
     }
     if (_completed!) return const AppShell();
-
     return Scaffold(
-      backgroundColor: const Color(0xFF061225),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF102D58), Color(0xFF07172D), Color(0xFF030A15)],
+      backgroundColor: const Color(0xFFF5F9FF),
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 13, 22, 4),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Image.asset('assets/numelixa_app_icon.webp', width: 38, height: 38),
+              const SizedBox(width: 9),
+              const Text('Numelixa', style: TextStyle(color: Color(0xFF082A63), fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+            ]),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
+          Expanded(child: PageView.builder(
+            controller: _pages,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _items.length,
+            onPageChanged: (value) => setState(() { _page = value; _transitioning = false; }),
+            itemBuilder: (context, index) => _WelcomePage(content: _items[index]),
+          )),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
+            child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (index) =>
+                AnimatedContainer(duration: const Duration(milliseconds: 180),
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  width: index == _page ? 22 : 8, height: 8,
+                  decoration: BoxDecoration(color: index == _page ? const Color(0xFF087BFF) : const Color(0xFFC8D5E7), borderRadius: BorderRadius.circular(20))))),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset('assets/numelixa_app_icon.webp', width: 38, height: 38),
-                  const SizedBox(width: 10),
-                  const Text('Numelixa', style: TextStyle(
-                    color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900,
-                    letterSpacing: -.7,
-                  )),
-                ],
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _pages,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _items.length,
-                  onPageChanged: (value) => setState(() {
-                    _page = value;
-                    _transitioning = false;
-                  }),
-                  itemBuilder: (context, index) => _WelcomePage(content: _items[index]),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(26, 8, 26, 22),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(3, (index) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        margin: const EdgeInsets.symmetric(horizontal: 5),
-                        width: index == _page ? 23 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: index == _page ? const Color(0xFF35D6E3) : const Color(0xFF45617F),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      )),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: FilledButton(
-                        onPressed: _transitioning ? null : (_page == 2 ? _finish : _advance),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF087BFF),
-                          foregroundColor: Colors.white,
-                          elevation: 7,
-                          shadowColor: const Color(0x66358DFF),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        ),
-                        child: _transitioning && _page == 2
-                            ? const SizedBox(width: 21, height: 21,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(_page == 2 ? 'Get Started' : 'Next',
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                            const SizedBox(width: 9),
-                            Icon(_page == 2 ? Icons.arrow_forward_rounded : Icons.arrow_forward_rounded),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              ),
-            ],
+              SizedBox(width: double.infinity, height: 56,
+                child: FilledButton(
+                  onPressed: _transitioning ? null : (_page == 2 ? _finish : _advance),
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF087BFF), foregroundColor: Colors.white,
+                    elevation: 5, shadowColor: const Color(0x443B8DFF),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                  child: _transitioning && _page == 2
+                    ? const SizedBox(width: 21, height: 21, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text(_page == 2 ? 'Get Started' : 'Next', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 9), const Icon(Icons.arrow_forward_rounded),
+                      ]),
+                )),
+            ]),
           ),
-        ),
+        ]),
       ),
     );
   }
 }
 
 class _WelcomeContent {
-  const _WelcomeContent({
-    required this.eyebrow,
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.chips,
-    required this.services,
-  });
-  final String eyebrow;
-  final String title;
-  final String description;
-  final IconData icon;
-  final List<String> chips;
+  const _WelcomeContent({required this.photo, required this.title, required this.description,
+    required this.flag, required this.number, required this.services, required this.eyebrow});
+  final String photo, title, description, flag, number, eyebrow;
   final List<String> services;
 }
 
@@ -225,125 +163,96 @@ class _WelcomePage extends StatelessWidget {
   final _WelcomeContent content;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final compact = constraints.maxHeight < 610;
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(height: 8),
-              Container(
-                height: compact ? 270 : 330,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF173E70), Color(0xFF0A2345), Color(0xFF08172D)],
-                  ),
-                  border: Border.all(color: const Color(0xFF285A8B)),
-                  boxShadow: const [BoxShadow(color: Color(0x55328BFF), blurRadius: 30, offset: Offset(0, 14))],
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned(top: 25, left: 22, child: _floatingChip(content.chips.first)),
-                    Positioned(top: 74, right: 18, child: _floatingChip(content.chips.length > 1 ? content.chips[1] : '🌍  Worldwide')),
-                    Positioned(bottom: 28, left: 18, child: _floatingChip(content.chips.last)),
-                    Container(
-                      width: compact ? 154 : 174,
-                      height: compact ? 218 : 248,
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF020B19),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: const Color(0xFF75C9FF), width: 2),
-                        boxShadow: const [BoxShadow(color: Color(0x77358DFF), blurRadius: 28, spreadRadius: 2)],
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          gradient: const LinearGradient(colors: [Color(0xFF0D3670), Color(0xFF06172F)]),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.waves_rounded, size: 43, color: Color(0xFF35D6E3)),
-                            const SizedBox(height: 9),
-                            const Text('NUMELIXA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-                            const SizedBox(height: 22),
-                            Icon(content.icon, color: const Color(0xFF35D6E3), size: 45),
-                            const SizedBox(height: 9),
-                            const Text('Verified', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 5),
-                            const Text('Your world connected', textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFFA9C6E7), fontSize: 10)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 18,
-                      right: 22,
-                      child: Container(
-                        padding: const EdgeInsets.all(13),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF087BFF),
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: const [BoxShadow(color: Color(0x88358DFF), blurRadius: 18)],
-                        ),
-                        child: const Icon(Icons.verified_rounded, color: Colors.white, size: 27),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 26),
-              Text(content.eyebrow, textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF35D6E3), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 9),
-              Text(content.title, textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 29, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.8)),
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 330),
-                child: Text(content.description, textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFFB1C5DD), fontSize: 14, height: 1.55)),
-              ),
-              const SizedBox(height: 17),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: content.services.map((service) => Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF102A49),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: const Color(0xFF2A527A)),
-                  ),
-                  child: Text(service, style: const TextStyle(color: Color(0xFFD9E9FA), fontSize: 11, fontWeight: FontWeight.w700)),
-                )).toList(),
-              ),
-            ],
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final compact = constraints.maxHeight < 650;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Column(children: [
+        Container(
+          height: compact ? 330 : 390,
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFDCEEFF),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFFD0E2F8)),
+            boxShadow: const [BoxShadow(color: Color(0x18315C9A), blurRadius: 20, offset: Offset(0, 9))],
           ),
+          child: Stack(fit: StackFit.expand, children: [
+            Image.network(content.photo, fit: BoxFit.cover, alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFFE8F5FF), Color(0xFF9CCBFF)])))),
+            const DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
+                colors: [Color(0xDDF4F9FF), Color(0x22F4F9FF), Color(0x00000000)],
+                stops: [0, .48, 1]))),
+            Positioned(top: 16, left: 14, child: _FlagPill(flag: content.flag)),
+            Positioned(top: 70, left: 14, child: _FlagPill(flag: content.flag == '🇨🇦' ? '🇬🇧' : '🇺🇸')),
+            Positioned(top: 124, left: 14, child: _FlagPill(flag: content.flag == '🇬🇧' ? '🇨🇦' : '🇺🇸')),
+            Positioned(left: 12, right: 12, bottom: 14, child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.97), borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: const Color(0xFFB8D9FF)), boxShadow: const [BoxShadow(color: Color(0x22315C9A), blurRadius: 14, offset: Offset(0, 5))]),
+              child: Row(children: [
+                Container(width: 38, height: 38, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: const Color(0xFFE8F3FF), borderRadius: BorderRadius.circular(12)),
+                  child: Text(content.flag, style: const TextStyle(fontSize: 23))),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(content.number, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF071B45), fontSize: 15, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 3),
+                  const Text('Numelixa · Verified number', style: TextStyle(color: Color(0xFF64748B), fontSize: 10, fontWeight: FontWeight.w600)),
+                ])),
+                const Icon(Icons.verified_rounded, color: Color(0xFF087BFF), size: 25),
+              ]),
+            )),
+            if (content.services.isNotEmpty)
+              Positioned(top: 16, right: 13, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(.94), borderRadius: BorderRadius.circular(15),
+                  boxShadow: const [BoxShadow(color: Color(0x22315C9A), blurRadius: 12)]),
+                child: Column(mainAxisSize: MainAxisSize.min, children: content.services.take(3).map((name) =>
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: ServiceBrandIcon(name: name, size: 25))).toList()),
+              )),
+          ]),
         ),
-      );
-    });
-  }
+        const SizedBox(height: 21),
+        Text(content.eyebrow, textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFF087BCE), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        Text(content.title, textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFF082A63), fontSize: 29, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+        const SizedBox(height: 9),
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340),
+          child: Text(content.description, textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF435B7B), fontSize: 14, height: 1.5))),
+        const SizedBox(height: 14),
+        Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 9,
+          children: content.services.map((name) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0xFFD7E5F5))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              ServiceBrandIcon(name: name, size: 18), const SizedBox(width: 7),
+              Text(name, style: const TextStyle(color: Color(0xFF102B53), fontSize: 11, fontWeight: FontWeight.w800)),
+            ]),
+          )).toList()),
+      ]),
+    );
+  });
+}
 
-  Widget _floatingChip(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-    decoration: BoxDecoration(
-      color: const Color(0xEE0B2341),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFF3A78A8)),
-    ),
-    child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+class _FlagPill extends StatelessWidget {
+  const _FlagPill({required this.flag});
+  final String flag;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.white.withOpacity(.96), borderRadius: BorderRadius.circular(30),
+      boxShadow: const [BoxShadow(color: Color(0x22315C9A), blurRadius: 10)]),
+    child: Text(flag, style: const TextStyle(fontSize: 24)),
   );
 }
