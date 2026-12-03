@@ -215,7 +215,7 @@ class _WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final compact = constraints.maxHeight < 650;
-    final heroHeight = (constraints.maxHeight * (compact ? .48 : .53)).clamp(285.0, 420.0);
+    final heroHeight = (constraints.maxHeight * (compact ? .48 : .53)).clamp(285.0, 420.0).toDouble();
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
