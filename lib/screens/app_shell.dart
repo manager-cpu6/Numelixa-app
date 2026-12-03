@@ -1344,7 +1344,7 @@ class _DataCardState extends State<_DataCard> with WidgetsBindingObserver {
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(widget.title, style: const TextStyle(color: Color(0xFF91A8C4), fontSize: 12)),
       const SizedBox(height: 5),
-      Text(_balanceValue == null ? (_loaded ? 'Balance unavailable' : '—') : '\$${_balanceValue!.toStringAsFixed(2)} USD',
+      Text(_balanceValue == null ? (_loaded ? 'Balance unavailable' : '••••••') : '\${_balanceValue!.toStringAsFixed(2)} USD',
         style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: _balanceValue == null ? const Color(0xFFFF788C) : Colors.white)),
     ])),
   ])));
