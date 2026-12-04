@@ -321,7 +321,8 @@ class _HeroArtwork extends StatelessWidget {
         Positioned(top: 215, right: 22, child: _ServiceOrb(name: 'Telegram')),
       ] else ...[
         Positioned.fill(child: _FaceScanArtwork()),
-        Positioned(left: 16, right: 16, bottom: 18, child: _NumberPreview(content: content)),,
+        Positioned(left: 16, right: 16, bottom: 18, child: _NumberPreview(content: content)),
+      ],
     ]);
   }
 }
