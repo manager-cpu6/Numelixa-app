@@ -21,9 +21,9 @@ class _LaunchGateState extends State<LaunchGate> {
 
   static const _items = <_WelcomeContent>[
     _WelcomeContent(
-      title: 'Quick Verification',
-      eyebrow: 'YOUR NUMBER. YOUR CONTROL.',
-      description: 'Get virtual numbers for the services you use, with verification made simple.',
+      title: 'Your Number. Your World.',
+      eyebrow: 'GLOBAL CONNECTION, MADE SIMPLE',
+      description: 'Access virtual numbers across supported countries and manage every connection in one place.',
       number: '+1 (343) 482-1301',
       country: 'Canada',
       flag: '🇨🇦',
@@ -32,9 +32,9 @@ class _LaunchGateState extends State<LaunchGate> {
       art: 0,
     ),
     _WelcomeContent(
-      title: 'Global Services',
-      eyebrow: 'ONE PLACE. MANY POSSIBILITIES.',
-      description: 'Choose from supported countries and popular platforms, all managed in one account.',
+      title: 'Everything Connected.',
+      eyebrow: 'YOUR SERVICES, ONE ACCOUNT',
+      description: 'Choose a country, select a service and keep your number activity organised in Numelixa.',
       number: '+44 7911 123456',
       country: 'United Kingdom',
       flag: '🇬🇧',
@@ -43,9 +43,9 @@ class _LaunchGateState extends State<LaunchGate> {
       art: 1,
     ),
     _WelcomeContent(
-      title: 'Connect Without Limits',
-      eyebrow: 'MADE FOR YOUR WORLD.',
-      description: 'A simpler way to stay connected with secure account access and global coverage.',
+      title: 'Your Account, Protected.',
+      eyebrow: 'SECURITY THAT MOVES WITH YOU',
+      description: 'A secure account experience with modern sign-in options and Numelixa Face ID when enabled.',
       number: '100+ countries',
       country: 'Global coverage',
       flag: '🌐',
@@ -77,7 +77,7 @@ class _LaunchGateState extends State<LaunchGate> {
   Future<void> _advance() async {
     if (_busy || _page >= 2 || !_pages.hasClients) return;
     setState(() => _busy = true);
-    await _pages.nextPage(duration: const Duration(milliseconds: 360), curve: Curves.easeInOutCubic);
+    await _pages.nextPage(duration: const Duration(milliseconds: 520), curve: Curves.easeInOutCubicEmphasized);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -145,7 +145,7 @@ class _LaunchGateState extends State<LaunchGate> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(3, (index) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
+                      duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic,
                       margin: const EdgeInsets.symmetric(horizontal: 5),
                       width: index == _page ? 24 : 7,
                       height: 7,
@@ -320,24 +320,84 @@ class _HeroArtwork extends StatelessWidget {
         Positioned(top: 215, left: 22, child: _ServiceOrb(name: 'WhatsApp')),
         Positioned(top: 215, right: 22, child: _ServiceOrb(name: 'Telegram')),
       ] else ...[
-        Positioned(top: 30, left: 0, right: 0, child: Column(children: [
-          Container(width: 156, height: 156,
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: const LinearGradient(colors: [Color(0xFF0C6EDB), Color(0xFF071B48)]),
-              border: Border.all(color: const Color(0xFF35D9F3), width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x7730B9FF), blurRadius: 32, spreadRadius: 3)]),
-            child: const Icon(Icons.shield_rounded, size: 98, color: Color(0xFF55E4FF))),
-          const SizedBox(height: 18),
-          const Text('SECURE BY DESIGN', style: TextStyle(color: Colors.white, fontSize: 15, letterSpacing: 2, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 12),
-          const _BenefitLine(icon: Icons.lock_rounded, text: 'Secure account access'),
-          const _BenefitLine(icon: Icons.bolt_rounded, text: 'Fast and simple activation'),
-          const _BenefitLine(icon: Icons.public_rounded, text: 'Global number options'),
-        ])),
-        Positioned(left: 16, right: 16, bottom: 18, child: _NumberPreview(content: content)),
-      ],
+        Positioned.fill(child: _FaceScanArtwork()),
+        Positioned(left: 16, right: 16, bottom: 18, child: _NumberPreview(content: content)),,
     ]);
   }
+}
+
+
+/// Lightweight vector Face ID animation based on the supplied reference video.
+/// This is onboarding artwork, not an active identity verification flow.
+class _FaceScanArtwork extends StatefulWidget {
+  @override
+  State<_FaceScanArtwork> createState() => _FaceScanArtworkState();
+}
+class _FaceScanArtworkState extends State<_FaceScanArtwork> with SingleTickerProviderStateMixin {
+  late final AnimationController _scan = AnimationController(vsync: this, duration: const Duration(milliseconds: 2100))..repeat();
+  @override
+  void dispose() { _scan.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _scan,
+    builder: (context, _) => Stack(alignment: Alignment.center, children: [
+      const _ArtBackground(),
+      Positioned(top: -55, right: -45, child: Container(width: 250, height: 250,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x3339CFF8)),
+          boxShadow: const [BoxShadow(color: Color(0x44218DFF), blurRadius: 55, spreadRadius: 8)]))),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 204, height: 224,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(38),
+            border: Border.all(color: const Color(0xFF35D9F3), width: 1.8),
+            boxShadow: const [BoxShadow(color: Color(0x33278EFF), blurRadius: 28, spreadRadius: 2)]),
+          child: ClipRRect(borderRadius: BorderRadius.circular(36), child: Stack(children: [
+            const Positioned.fill(child: CustomPaint(painter: _FaceOutlinePainter())),
+            Positioned(left: 10, right: 10, top: 16 + (_scan.value * 188),
+              child: Container(height: 2, decoration: const BoxDecoration(color: Color(0xFF65F1FF),
+                boxShadow: [BoxShadow(color: Color(0xCC35D9F3), blurRadius: 13, spreadRadius: 3)]))),
+            const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Color(0x001D8FFF), Color(0x222B72FF), Color(0x001D8FFF)])))),
+          ]))),
+        const SizedBox(height: 22),
+        const Text('NUMELIXA FACE ID', style: TextStyle(color: Colors.white, fontSize: 13, letterSpacing: 2.1, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        const Text('SECURE IDENTITY EXPERIENCE', style: TextStyle(color: Color(0xFF6FEAFF), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 15),
+        const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.circle, color: Color(0xFF45E4C3), size: 7), SizedBox(width: 8),
+          Text('Face scan preview', style: TextStyle(color: Color(0xFFB9CBE3), fontSize: 11, fontWeight: FontWeight.w600)),
+        ]),
+      ]),
+    ]),
+  );
+}
+class _FaceOutlinePainter extends CustomPainter {
+  const _FaceOutlinePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final face = Paint()..color = const Color(0xFF48DFF5).withOpacity(.12)..style = PaintingStyle.fill;
+    final outline = Paint()..color = const Color(0xFF65DDF7).withOpacity(.85)..style = PaintingStyle.stroke..strokeWidth = 1.7;
+    canvas.drawOval(Rect.fromCenter(center: center, width: 116, height: 154), face);
+    canvas.drawOval(Rect.fromCenter(center: center, width: 116, height: 154), outline);
+    final eyes = Paint()..color = const Color(0xFF8BF4FF)..strokeWidth = 3..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(center.dx-31,center.dy-20),Offset(center.dx-15,center.dy-20),eyes);
+    canvas.drawLine(Offset(center.dx+15,center.dy-20),Offset(center.dx+31,center.dy-20),eyes);
+    final details = Paint()..color = const Color(0xFF4CCDEB)..style = PaintingStyle.stroke..strokeWidth = 1.5..strokeCap = StrokeCap.round;
+    final nose = Path()..moveTo(center.dx,center.dy-9)..lineTo(center.dx-4,center.dy+15)..lineTo(center.dx+5,center.dy+15);
+    canvas.drawPath(nose,details);
+    final mouth = Path()..moveTo(center.dx-17,center.dy+39)..quadraticBezierTo(center.dx,center.dy+49,center.dx+17,center.dy+39);
+    canvas.drawPath(mouth,details);
+    final corners = Paint()..color = const Color(0xFF55E8FF)..strokeWidth = 3..strokeCap = StrokeCap.round;
+    const inset=17.0; const len=20.0;
+    for(final p in [Offset(inset,inset),Offset(size.width-inset,inset),Offset(inset,size.height-inset),Offset(size.width-inset,size.height-inset)]) {
+      final sx=p.dx<size.width/2?1.0:-1.0; final sy=p.dy<size.height/2?1.0:-1.0;
+      canvas.drawLine(p,p.translate(sx*len,0),corners); canvas.drawLine(p,p.translate(0,sy*len),corners);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _FaceOutlinePainter oldDelegate) => false;
 }
 
 class _ArtBackground extends StatelessWidget {
