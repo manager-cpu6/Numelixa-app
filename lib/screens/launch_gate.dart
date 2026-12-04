@@ -505,18 +505,3 @@ class _ServiceOrb extends StatelessWidget {
     child: ServiceBrandIcon(name: name, size: 29),
   );
 }
-
-class _BenefitLine extends StatelessWidget {
-  const _BenefitLine({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(icon, color: const Color(0xFF43DDF5), size: 18),
-      const SizedBox(width: 9),
-      Text(text, style: const TextStyle(color: Color(0xFFE2F2FF), fontSize: 12, fontWeight: FontWeight.w700)),
-    ]),
-  );
-}
